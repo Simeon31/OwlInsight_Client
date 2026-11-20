@@ -16,10 +16,9 @@
       <h1 class="text-amber-200!">Understand any text, clearly</h1>
       <p>Paste your writing, choose a focus and get a structured language analysis.</p>
 
-      <button class="language-selector" type="button" aria-label="Choose language" (click)="chooseLanguage()">
+      <span data-cy="human-language" class="language-selector" aria-label="Choose language">
         {{ language() }}
-        <i class="language-selector__chevron" aria-hidden="true"></i>
-      </button>
+      </span>
     </div>
 
     <form class="analysis-form" (submit)="startAnalysis($event)">

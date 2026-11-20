@@ -16,10 +16,9 @@
       <h1 class="text-amber-200!">Understand any code, clearly</h1>
       <p>Paste your code and get a structured language analysis.</p>
 
-      <button class="language-selector" type="button" aria-label="Choose language" (click)="chooseLanguage()">
+      <span data-cy="programming-language" class="language-selector" aria-label="Choose language">
         {{ language() }}
-        <i class="language-selector__chevron" aria-hidden="true"></i>
-      </button>
+      </span>
     </div>
 
     <form class="analysis-form" (submit)="startAnalysis($event)">
@@ -27,7 +26,7 @@
         <article class="analysis-card text-card">
           <div class="analysis-card__header">
             <h3><span class="analysis-card__icon" aria-hidden="true"></span>Your code</h3>
-            <span class="character-count">{{ textLength() }} / 12,000</span>
+            <span class="character-count">{{ textLength() }} / 1000</span>
           </div>
           <textarea class="text-input" maxlength="12000" aria-label="Text to analyze" placeholder="Paste or type the text you want to analyze..." [value]="text()" (input)="updateCode($event)"></textarea>
           <div class="text-card__footer">

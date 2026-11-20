@@ -67,7 +67,7 @@ export class ProgrammingAnalysisComponent {
 
     this.status.set('Analyzing...');
     try {
-      const response = await fetch('/api/analyze', {
+      const response = await fetch('/api/analysis-profile/programming-analysis-start', {
         body: JSON.stringify({ language: this.language(), text: content }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST'

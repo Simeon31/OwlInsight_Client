@@ -27,11 +27,6 @@ export class HumanAnalysisComponent {
   protected openHistory(title: string): void {
     this.status.set(`${title} selected`);
   }
-
-  protected chooseLanguage(): void {
-    this.language.set(this.language() === 'English' ? 'Spanish' : 'English');
-  }
-
   protected async pasteText(): Promise<void> {
     try {
       this.text.set(await navigator.clipboard.readText());
