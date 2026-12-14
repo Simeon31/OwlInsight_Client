@@ -1,17 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { SiteFooterComponent } from './site-footer.component';
 import { SiteHeaderComponent } from './site-header.component';
-import {RouterLink} from '@angular/router';
+import { AuthLinkDirective } from '../auth/auth-link.directive';
 
 @Component({
   selector: 'app-language-choice',
-  imports: [SiteFooterComponent, SiteHeaderComponent, RouterLink],
+  imports: [SiteFooterComponent, SiteHeaderComponent, AuthLinkDirective],
   templateUrl: '../Pages/language-choice.html'
 })
-export class LanguageChoiceComponent {
-  protected readonly selectedProfile = signal<string | null>(null);
-
-  protected selectProfile(profile: string): void {
-    this.selectedProfile.set(profile);
-  }
-}
+export class LanguageChoiceComponent {}

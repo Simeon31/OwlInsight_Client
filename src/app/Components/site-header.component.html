@@ -7,8 +7,15 @@
   </a>
 
   <div class="header-actions">
-    <a class="login-link" href="#login">Log in</a>
-    <a class="register-link" href="#register">Register</a>
+    @if (authenticated()) {
+      @if (userName()) {
+        <span class="user-greeting">Hi, {{ userName() }}</span>
+      }
+      <button class="login-link" type="button" (click)="logout()">Log out</button>
+    } @else {
+      <button class="login-link" type="button" (click)="login()">Log in</button>
+      <a class="register-link" href="#register">Register</a>
+    }
     <a class="button button--small button--light" href="#contact">Get started <span aria-hidden="true"></span></a>
     <button
       class="menu-toggle"
@@ -25,7 +32,11 @@
 
 @if (menuOpen()) {
   <nav class="mobile-nav" id="mobile-navigation" aria-label="Mobile navigation">
-    <a href="#login" (click)="closeMenu()">Log in</a>
-    <a href="#register" (click)="closeMenu()">Register</a>
+    @if (authenticated()) {
+      <button class="mobile-nav-link" type="button" (click)="logout()">Log out</button>
+    } @else {
+      <button class="mobile-nav-link" type="button" (click)="login()">Log in</button>
+      <a href="#register" (click)="closeMenu()">Register</a>
+    }
   </nav>
 }

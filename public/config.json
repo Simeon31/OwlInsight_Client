@@ -1,0 +1,8 @@
+{
+  "apiUrl": "",
+  "keycloak": {
+    "url": "http://localhost:8181",
+    "realm": "owlinsight-security",
+    "clientId": "owlinsight-client"
+  }
+}
