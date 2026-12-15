@@ -5,14 +5,7 @@
     <p id="language-choice-prompt" class="language-choice-prompt">Select the type of language you want to analyze.</p>
 
     <div class="language-choice-actions" role="group" aria-labelledby="language-choice-prompt">
-      <a routerLink="/human-language-analysis">
-      <button
-        type="button"
-        class="language-choice-option"
-        [class.language-choice-option--selected]="selectedProfile() === 'human'"
-        [attr.aria-pressed]="selectedProfile() === 'human'"
-        (click)="selectProfile('human')"
-      >
+      <a class="language-choice-option" appAuthLink="/human-language-analysis">
         <img
           src="/Assets/Images/hand-drawn-glossary-illustration.png"
           alt=""
@@ -21,17 +14,9 @@
         >
         <span class="language-choice-option-title">Human language</span>
         <span class="language-choice-option-description">Grammar, meaning, and written communication</span>
-      </button>
       </a>
       <span class="language-choice-divider" aria-hidden="true">OR</span>
-     <a routerLink="/programming-language-analysis">
-      <button
-        type="button"
-        class="language-choice-option"
-        [class.language-choice-option--selected]="selectedProfile() === 'programming'"
-        [attr.aria-pressed]="selectedProfile() === 'programming'"
-        (click)="selectProfile('programming')"
-      >
+      <a class="language-choice-option" appAuthLink="/programming-language-analysis">
         <img
           src="/Assets/Images/magnific__digital-illustration-isometric-laptop-displaying-l__10918.png"
           alt=""
@@ -40,8 +25,7 @@
         >
         <span class="language-choice-option-title">Programming language</span>
         <span class="language-choice-option-description">Code quality, structure, and complexity</span>
-      </button>
-     </a>
+      </a>
     </div>
   </section>
 

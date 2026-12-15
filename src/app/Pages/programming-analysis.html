@@ -1,41 +1,144 @@
 <main class="human-analysis-page">
   <app-site-header />
-  <section class="recent-analysis-bar" aria-label="Recent analysis history">
-    <div class="recent-analysis-label">
-      <strong>Recent analysis</strong>
-      <span>Pick up where you left off</span>
+  <section class="history" aria-labelledby="history-title">
+    <div class="history__inner" [class.history__inner--open]="history.open() && history.items().length > 0">
+      <div class="history__side">
+        <h2 id="history-title">History</h2>
+        <button #historyToggle class="history__button" type="button" [hidden]="history.items().length === 0" [attr.aria-expanded]="history.open()" (click)="history.toggle()">{{ history.open() ? 'Close history' : 'See all' }}</button>
+        @if (history.open() && history.items().length > 0) {
+          <label class="history__search" for="history-search">Find code
+            <input id="history-search" type="search" autocomplete="off" [value]="history.query()" (input)="history.search($event)" />
+          </label>
+          <div class="history__filters" role="group" aria-label="Show">
+            @for (filter of historyFilters; track filter.id) {
+              <button class="history__button history__button--filter" type="button" [attr.aria-pressed]="historyFilter() === filter.id" (click)="selectHistoryFilter(filter.id)">{{ filter.label }}</button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (history.loading() && history.items().length === 0) {
+        <div class="history__sheets" role="status">
+          <span class="visually-hidden">Loading your history</span>
+          <span class="history-sheet history-sheet--loading"></span>
+          <span class="history-sheet history-sheet--loading"></span>
+          <span class="history-sheet history-sheet--loading"></span>
+        </div>
+      } @else if (historyErrorMessage() && history.items().length === 0) {
+        <div class="history-sheet history-sheet--message" role="alert">
+          <p>{{ historyErrorMessage() }}</p>
+          <button class="history__button" type="button" (click)="history.load()">Load again</button>
+        </div>
+      } @else if (history.items().length === 0) {
+        <div class="history-sheet history-sheet--message">
+          <p><b>Your analyses are kept here.</b> Start your first one below, then come back to it any time.</p>
+        </div>
+      } @else if (history.open()) {
+        <div class="history__list">
+          @for (group of history.days(); track group.day) {
+            <h3>{{ group.day }}</h3>
+            <ul>
+              @for (item of group.items; track item.requestId) {
+                <li>
+                  <button class="history-row" type="button" [disabled]="busy()" [attr.aria-current]="analysis()?.requestId === item.requestId" (click)="historyToggle.focus(); openHistory(item)">
+                    <time class="history-row__time" [attr.datetime]="item.createdAt">{{ historyTime(item.createdAt) }}</time>
+                    <span class="history-row__text history-code">{{ item.preview || 'Java code' }}</span>
+                    <span class="history-row__detail">Java {{ item.javaVersion }}</span>
+                    <span class="history-state" [class.history-state--active]="item.status === 'QUEUED' || item.status === 'PROCESSING'" [class.history-state--failed]="item.status === 'FAILED'">{{ analysis()?.requestId === item.requestId ? 'Open now' : statusLabel(item.status) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @empty {
+            <div class="history__none">
+              <p><b>No code matches</b></p>
+              <button class="history__button history__button--quiet" type="button" (click)="clearHistorySearch()">Show all code</button>
+            </div>
+          }
+          @if (history.filtering() && history.mayHaveOlder()) {
+            <p class="history__note">Searched your latest {{ history.items().length }}. Choose Older to search further back.</p>
+          }
+          @if (historyErrorMessage()) {
+            <p class="history__note" role="alert">{{ historyErrorMessage() }}</p>
+          }
+          @if (history.hasNewer() || history.hasOlder()) {
+            <nav class="history__pager" aria-label="History pages">
+              <button class="history__button history__button--quiet" type="button" [disabled]="!history.hasNewer()" (click)="history.newer()">Newer</button>
+              <span aria-live="polite">Page {{ history.page() + 1 }} @if (history.knownPageCount(); as count) { of {{ count }} }</span>
+              <button class="history__button history__button--quiet" type="button" [disabled]="!history.hasOlder() || history.loading()" (click)="history.older()">{{ history.loading() ? 'Loading…' : 'Older' }}</button>
+            </nav>
+          }
+        </div>
+      } @else {
+        <div class="history__sheets">
+          @for (item of history.recent(); track item.requestId) {
+            <button class="history-sheet" type="button" [disabled]="busy()" (click)="historyToggle.focus(); openHistory(item)">
+              <span class="history-sheet__text history-code">{{ item.preview || 'Java code' }}</span>
+              <span class="history-sheet__meta">
+                <time [attr.datetime]="item.createdAt">{{ historyWhen(item.createdAt) }}</time>
+                <span class="history-state" [class.history-state--active]="item.status === 'QUEUED' || item.status === 'PROCESSING'" [class.history-state--failed]="item.status === 'FAILED'">{{ analysis()?.requestId === item.requestId ? 'Open now' : statusLabel(item.status) }}</span>
+              </span>
+            </button>
+          }
+        </div>
+      }
+      @if (openError()) {
+        <p class="history__open-error" role="alert">{{ openError() }}</p>
+      }
     </div>
-    <button class="recent-analysis-card" type="button" (click)="openHistory('Customer interview')"><strong>Customer interview</strong><span>Tone · sentiment · key phrases</span><time>09:42</time></button>
-    <button class="recent-analysis-card" type="button" (click)="openHistory('Policy draft')"><strong>Policy draft</strong><span>Clarity · readability · grammar</span><time>Yesterday</time></button>
-    <button class="recent-analysis-card" type="button" (click)="openHistory('Campaign notes')"><strong>Campaign notes</strong><span>Intent · entities · summary</span><time>Mon</time></button>
-    <button class="recent-analysis-view" type="button" (click)="viewRecentAnalyses()">View all <i aria-hidden="true">→</i></button>
   </section>
 
-  <section class="human-analysis-content" aria-labelledby="human-language-analysis-title">
+  <section class="human-analysis-content" aria-labelledby="programming-language-analysis-title">
     <div class="analysis-heading">
-      <h1 class="text-amber-200!">Understand any code, clearly</h1>
-      <p>Paste your code and get a structured language analysis.</p>
+      <h1 id="programming-language-analysis-title" class="text-amber-200!">Understand any code, clearly</h1>
+      <p>Paste your Java code, find its syntax errors and review the proposed corrections.</p>
 
-      <span data-cy="programming-language" class="language-selector" aria-label="Choose language">
-        {{ language() }}
-      </span>
+      <div class="language-profile" aria-label="Language profile">
+        <span data-cy="programming-language" class="language-selector language-selector--static language-selector--inline">Java</span>
+        <label class="language-selector language-selector--inline">
+          <span class="visually-hidden">Java version</span>
+          <select class="language-profile__select" [value]="javaVersion()" [disabled]="busy()" (change)="selectJavaVersion($event)">
+            @for (version of javaVersions(); track version) {
+              <option [value]="version" [selected]="version === javaVersion()">Java {{ version }}</option>
+            }
+          </select>
+        </label>
+        <label class="language-selector language-selector--inline">
+          <span class="visually-hidden">Build system</span>
+          <select class="language-profile__select" [value]="buildSystem()" [disabled]="busy()" (change)="selectBuildSystem($event)">
+            @for (system of buildSystems; track system) {
+              <option [value]="system" [selected]="system === buildSystem()">{{ system === 'NONE' ? 'No build tool' : (system === 'MAVEN' ? 'Maven' : 'Gradle') }}</option>
+            }
+          </select>
+        </label>
+      </div>
     </div>
 
-    <form class="analysis-form" (submit)="startAnalysis($event)">
+    @if (draft() !== null) {
+      <div class="draft-notice" role="status">
+        <span>This code replaced the draft you were writing.</span>
+        <span class="draft-notice__actions">
+          <button class="history__button" type="button" [disabled]="busy()" (click)="restoreDraft()">Restore draft</button>
+          <button class="history__button history__button--quiet" type="button" (click)="draft.set(null)">Discard draft</button>
+        </span>
+      </div>
+    }
+
+    <form #analysisForm class="analysis-form" (submit)="startAnalysis($event)">
       <div class="analysis-workspace">
         <article class="analysis-card text-card">
           <div class="analysis-card__header">
             <h3><span class="analysis-card__icon" aria-hidden="true"></span>Your code</h3>
-            <span class="character-count">{{ textLength() }} / 1000</span>
+            <span class="character-count" [class.character-count--over]="overLimit()">{{ textLength().toLocaleString('en-US') }} / {{ maxLength.toLocaleString('en-US') }}</span>
           </div>
-          <textarea class="text-input" maxlength="12000" aria-label="Text to analyze" placeholder="Paste or type the text you want to analyze..." [value]="text()" (input)="updateCode($event)"></textarea>
+          <textarea class="text-input code-input" [attr.maxlength]="maxLength" spellcheck="false" aria-label="Java code to analyze" placeholder="Paste or type the Java code you want to analyze..." [value]="text()" [readOnly]="busy()" [attr.aria-invalid]="overLimit()" (input)="updateCode($event)" (keydown.control.enter)="$event.preventDefault(); analysisForm.requestSubmit()" (keydown.meta.enter)="$event.preventDefault(); analysisForm.requestSubmit()"></textarea>
           <div class="text-card__footer">
             <div class="text-actions">
-              <button class="small-button" type="button" (click)="pasteCode()">Paste</button>
-              <button class="small-button" type="button" (click)="fileInput.click()">Upload file</button>
-              <input #fileInput class="visually-hidden" type="file" accept=".txt,text/plain" (change)="updateCode($event)" />
+              <button class="small-button" type="button" [disabled]="busy()" (click)="pasteCode()">Paste</button>
+              <button class="small-button" type="button" [disabled]="busy()" (click)="fileInput.click()">Upload .java</button>
+              <input #fileInput class="visually-hidden" type="file" accept=".java,.txt,text/plain,text/x-java-source" (change)="uploadCodeFile($event)" />
             </div>
-            <span class="privacy-note">Your text stays private</span>
+            <span class="privacy-note">Saved to your account only</span>
           </div>
         </article>
 
@@ -44,23 +147,163 @@
             <h3><span class="analysis-card__icon analysis-card__icon--sparkle" aria-hidden="true">✧</span>Analysis</h3>
             <span class="analysis-status" aria-live="polite">{{ status() }}</span>
           </div>
-          <div class="results-empty">
-            <div class="results-empty__icon" aria-hidden="true">⌕</div>
-            <h4>Your insights will appear here</h4>
-            <p>See tone, sentiment, readability, key phrases, and a<br class="desktop-break" /> concise summary in one clear view.</p>
-            <div class="analysis-features" aria-label="Analysis categories">
-              <span class="analysis-feature">Overview</span>
-              <span class="analysis-feature">Bugs</span>
-              <span class="analysis-feature">Security</span>
-              <span class="analysis-feature">Quality</span>
+          @if (busy()) {
+            <div class="results-empty" aria-busy="true">
+              <div class="results-spinner" aria-hidden="true"></div>
+              <h4 aria-live="polite">{{ waitMessage() }}</h4>
+              @if (!opening()) {
+                <p>Code without errors is checked in seconds. Explaining errors can take up to 3 minutes.</p>
+                <p class="results-elapsed"><span class="visually-hidden">Elapsed time </span>{{ elapsedLabel() }}</p>
+              }
+              <button class="small-button" type="button" (click)="cancelAnalysis()">{{ opening() ? 'Cancel' : 'Stop waiting' }}</button>
             </div>
-          </div>
+          } @else if (error()) {
+            <div class="results-empty" role="alert">
+              <div class="results-empty__icon results-empty__icon--error" aria-hidden="true">!</div>
+              <h4>The analysis didn't finish</h4>
+              <p>{{ error() }}</p>
+              <button class="small-button" type="submit">Try again</button>
+            </div>
+          } @else if (analysis()?.status === 'FAILED') {
+            <div class="results-empty" role="alert">
+              <div class="results-empty__icon results-empty__icon--error" aria-hidden="true">!</div>
+              <h4>The analysis didn't finish</h4>
+              <p>{{ analysis()!.failureReason || 'The analysis failed.' }}</p>
+              <button class="small-button" type="button" (click)="rerun()">Re-run analysis</button>
+            </div>
+          } @else if (analysis()) {
+            @let result = analysis()!;
+            <div class="analysis-results">
+              <section class="corrected-text" aria-labelledby="corrected-code-title">
+                <div class="analysis-results__heading">
+                  <h4 id="corrected-code-title">Corrected code</h4>
+                  <span class="text-actions">
+                    <button class="small-button" type="button" (click)="copyCorrectedCode()">Copy</button>
+                    <button class="small-button" type="button" (click)="useCorrectedCode()">Use in editor</button>
+                  </span>
+                </div>
+                <pre class="corrected-text__body code-block">{{ result.correctedCode }}</pre>
+              </section>
+
+              @if (result.diagnostics.length === 0) {
+                <p class="analysis-results__summary">No syntax errors found for Java {{ result.javaVersion }}. Your code looks good.</p>
+              } @else {
+                <p class="analysis-results__summary">
+                  {{ result.diagnostics.length }} {{ result.diagnostics.length === 1 ? 'syntax error' : 'syntax errors' }} for Java {{ result.javaVersion }}
+                  · {{ result.pendingSuggestions }} {{ result.pendingSuggestions === 1 ? 'correction' : 'corrections' }} to review
+                </p>
+                @if (result.correctionCheck === 'PASSED') {
+                  <p class="correction-check correction-check--passed">
+                    With all corrections applied, your code has no syntax errors.
+                  </p>
+                } @else if (result.correctionCheck === 'ERRORS_REMAIN') {
+                  <p class="correction-check correction-check--remaining">
+                    Even with all corrections applied, some syntax errors remain. Review each correction, then
+                    analyze the corrected code again.
+                  </p>
+                }
+                @if (allDecided()) {
+                  <p class="analysis-results__summary analysis-results__summary--done">
+                    All corrections reviewed. Use the corrected code in the editor to analyze it again.
+                  </p>
+                }
+                <ul class="suggestion-list" aria-label="Syntax errors">
+                  @for (diagnostic of result.diagnostics; track diagnostic.diagnosticId) {
+                    @let suggestion = diagnostic.suggestion;
+                    <li class="suggestion" [class.suggestion--decided]="suggestion !== null && suggestion.userAction !== 'PENDING'">
+                      <div class="suggestion__tags">
+                        <span class="suggestion-tag">{{ categoryLabel(diagnostic.category) }}</span>
+                        <span class="suggestion-severity" [class.suggestion-severity--error]="diagnostic.severity === 'ERROR'">
+                          Line {{ diagnostic.lineNumber }}, column {{ diagnostic.columnNumber }}
+                        </span>
+                      </div>
+                      <p class="suggestion__message"><b>javac:</b> {{ diagnostic.message }}</p>
+                      <pre class="code-fragment" aria-label="Affected code"><span class="code-fragment__line">{{ diagnostic.lineNumber }}</span>{{ fragment(diagnostic) }}</pre>
+
+                      @if (suggestion) {
+                        <p class="suggestion__change">
+                          @if (suggestion.originalText) {
+                            <del><span class="visually-hidden">Replace </span><code>{{ suggestion.originalText }}</code></del>
+                            <span aria-hidden="true"> → </span>
+                            <ins><span class="visually-hidden"> with </span><code>{{ suggestion.suggestedText }}</code></ins>
+                          } @else {
+                            <span>Insert </span><ins><code>{{ suggestion.suggestedText }}</code></ins>
+                          }
+                        </p>
+                        @if (suggestion.explanation) {
+                          <p class="suggestion__explanation">{{ suggestion.explanation }}</p>
+                        }
+                        @if (previewId() === suggestion.suggestionId) {
+                          @let change = preview(suggestion);
+                          <div class="code-preview" aria-label="Preview of the change">
+                            <pre class="code-preview__before"><span class="code-fragment__line">-{{ change.lineNumber }}</span>{{ change.before }}</pre>
+                            <pre class="code-preview__after"><span class="code-fragment__line">+{{ change.lineNumber }}</span>{{ change.after }}</pre>
+                          </div>
+                        }
+                        @if (suggestion.references?.length) {
+                          <details class="suggestion__references">
+                            <summary>Java documentation ({{ suggestion.references!.length }})</summary>
+                            <ul>
+                              @for (reference of suggestion.references; track $index) {
+                                <li>
+                                  @if (reference.url) {
+                                    <a [href]="reference.url" target="_blank" rel="noopener noreferrer"><b>{{ reference.source }}</b>@if (reference.title) { · {{ reference.title }} }</a>
+                                  } @else {
+                                    <b>{{ reference.source }}</b>
+                                  }
+                                  @if (reference.excerpt) { <span class="suggestion__excerpt">{{ reference.excerpt }}</span> }
+                                </li>
+                              }
+                            </ul>
+                          </details>
+                        }
+                        <div class="suggestion__actions">
+                          <button class="small-button" type="button" [attr.aria-expanded]="previewId() === suggestion.suggestionId" (click)="togglePreview(suggestion)">
+                            {{ previewId() === suggestion.suggestionId ? 'Hide preview' : 'Preview' }}
+                          </button>
+                          @if (suggestion.userAction === 'PENDING') {
+                            <button class="small-button small-button--accept" type="button" [disabled]="decidingId() !== null" (click)="decide(suggestion, 'ACCEPTED')">Apply</button>
+                            <button class="small-button" type="button" [disabled]="decidingId() !== null" (click)="decide(suggestion, 'REJECTED')">Reject</button>
+                          } @else {
+                            <span class="suggestion__decision">{{ suggestion.userAction === 'ACCEPTED' ? 'Applied' : 'Rejected' }}</span>
+                            <button class="small-button" type="button" [disabled]="decidingId() !== null" (click)="decide(suggestion, 'PENDING')">Undo</button>
+                          }
+                          @if (decidingId() === suggestion.suggestionId) {
+                            <span class="suggestion__saving" aria-live="polite">Saving…</span>
+                          }
+                        </div>
+                      } @else {
+                        <p class="suggestion__explanation">
+                          No automatic correction. This error is often a consequence of an earlier one: apply the
+                          corrections above, then analyze again.
+                        </p>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          } @else {
+            <div class="results-empty">
+              <div class="results-empty__icon" aria-hidden="true">⌕</div>
+              <h4>Your insights will appear here</h4>
+              <p>Syntax errors, plain-language explanations and corrections<br class="desktop-break" /> you can preview, apply or reject.</p>
+              <div class="analysis-features" aria-label="Analysis categories">
+                <span class="analysis-feature">Syntax</span>
+                <span class="analysis-feature">Java version</span>
+                <span class="analysis-feature">Explanations</span>
+                <span class="analysis-feature">Fixes</span>
+              </div>
+            </div>
+          }
         </article>
       </div>
 
       <div class="analysis-start-btn">
-        <p>Tip: press <kbd>⌘</kbd> + <kbd>Enter</kbd> to start</p>
-        <button class="start-analysis-button my-2" type="submit"><i aria-hidden="true">▷</i>Start analysis</button>
+        <p>Tip: press <kbd>{{ shortcutKey }}</kbd> + <kbd>Enter</kbd> to start</p>
+        <button class="start-analysis-button my-2" type="submit" [disabled]="busy()" [attr.aria-busy]="busy()">
+          <i aria-hidden="true">▷</i>{{ busy() ? 'Analyzing…' : 'Start analysis' }}
+        </button>
       </div>
     </form>
   </section>
