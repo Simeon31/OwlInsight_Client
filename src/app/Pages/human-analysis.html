@@ -183,7 +183,18 @@
                         <summary>Grammar references ({{ suggestion.references!.length }})</summary>
                         <ul>
                           @for (reference of suggestion.references; track $index) {
-                            <li><b>{{ reference.source }}</b>@if (reference.excerpt) { — {{ reference.excerpt }} }</li>
+                            <li>
+                              @if (reference.url) {
+                                <a [href]="reference.url" target="_blank" rel="noopener noreferrer"><b>{{ reference.source }}</b></a>
+                              } @else {
+                                <b>{{ reference.source }}</b>
+                              }
+                              @if (reference.authors) { by {{ reference.authors }} }
+                              @if (reference.license) {
+                                (excerpt, <a [href]="reference.licenseUrl" target="_blank" rel="noopener noreferrer">{{ reference.license }}</a>)
+                              }
+                              @if (reference.excerpt) { <span class="suggestion__excerpt">{{ reference.excerpt }}</span> }
+                            </li>
                           }
                         </ul>
                       </details>

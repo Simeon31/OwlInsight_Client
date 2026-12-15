@@ -9,6 +9,11 @@ export type SuggestionAction = 'PENDING' | 'ACCEPTED' | 'REJECTED';
 export interface GrammarReference {
   source?: string;
   excerpt?: string;
+  /** Credit required by the book's licence; absent on older analyses. */
+  authors?: string;
+  url?: string;
+  license?: string;
+  licenseUrl?: string;
 }
 
 export interface Suggestion {
