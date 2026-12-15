@@ -310,7 +310,6 @@ button.history-sheet:disabled, .history-row:disabled { cursor: not-allowed; opac
   position: absolute;
   right: 0;
   top: .2rem;
-  cursor: pointer;
 }
 
 .language-selector__chevron { color: #646467; font-size: .9rem; font-style: normal; margin-left: .2rem; }

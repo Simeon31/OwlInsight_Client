@@ -94,7 +94,7 @@
       <p>Paste your Java code, find its syntax errors and review the proposed corrections.</p>
 
       <div class="language-profile" aria-label="Language profile">
-        <span class="language-selector language-selector--static language-selector--inline">Java</span>
+        <span data-cy="programming-language" class="language-selector language-selector--static language-selector--inline">Java</span>
         <label class="language-selector language-selector--inline">
           <span class="visually-hidden">Java version</span>
           <select class="language-profile__select" [value]="javaVersion()" [disabled]="busy()" (change)="selectJavaVersion($event)">
